@@ -1,0 +1,68 @@
+[build]
+  command = "npm run build"
+  publish = "dist"
+
+[build.environment]
+  NODE_VERSION = "22"
+
+[functions]
+  directory = "netlify/functions"
+
+[[redirects]]
+  from = "/api/gemini"
+  to = "/.netlify/functions/gemini"
+  status = 200
+  force = true
+
+[[redirects]]
+  from = "/api/stripe/checkout"
+  to = "/.netlify/functions/stripe?action=checkout"
+  status = 200
+  force = true
+
+[[redirects]]
+  from = "/api/stripe/session"
+  to = "/.netlify/functions/stripe?action=session"
+  status = 200
+  force = true
+
+[[redirects]]
+  from = "/api/stripe/status"
+  to = "/.netlify/functions/stripe?action=status"
+  status = 200
+  force = true
+
+[[redirects]]
+  from = "/api/stripe/portal"
+  to = "/.netlify/functions/stripe?action=portal"
+  status = 200
+  force = true
+
+[[redirects]]
+  from = "/api/ads"
+  to = "/.netlify/functions/ads?action=list"
+  status = 200
+  force = true
+
+[[redirects]]
+  from = "/api/ads/track"
+  to = "/.netlify/functions/ads?action=track"
+  status = 200
+  force = true
+
+[[redirects]]
+  from = "/api/admin/login"
+  to = "/.netlify/functions/ads?action=login"
+  status = 200
+  force = true
+
+[[redirects]]
+  from = "/api/admin/ads"
+  to = "/.netlify/functions/ads?action=admin"
+  status = 200
+  force = true
+
+[[redirects]]
+  from = "/*"
+  to = "/index.html"
+  status = 200
