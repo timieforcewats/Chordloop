@@ -11,18 +11,26 @@ import Events from './pages/Events'
 import Ads from './pages/Ads'
 import Onboarding from './pages/Onboarding'
 import Paywall from './pages/Paywall'
+import Auth from './pages/Auth'
 
-type View = 'home' | 'library' | 'upload' | 'tuner' | 'settings' | 'events' | 'ads' | 'song' | 'onboarding' | 'paywall'
+type View = 'home' | 'library' | 'upload' | 'tuner' | 'settings' | 'events' | 'ads' | 'song' | 'paywall'
 
 function Shell() {
-  const { onboardingDone, user, subscription, setSubscription } = useStore()
-  const [view, setView] = useState<View>(onboardingDone ? 'home' : 'onboarding')
+  const { authReady, user, onboardingDone, subscription, setSubscription } = useStore()
+  const [view, setView] = useState<View>('home')
   const [songId, setSongId] = useState<string | null>(null)
   const [extraSongs, setExtraSongs] = useState<Record<string, any>>({})
   const [toast, setToast] = useState<string | null>(null)
   const returnHandled = useRef(false)
 
   const showToast = (m: string) => { setToast(m); setTimeout(()=>setToast(null), 2200) }
+
+  // Start at Home each time a different user signs in.
+  const uid = user?.uid
+  useEffect(() => {
+    setView('home')
+    setSongId(null)
+  }, [uid])
 
   // Handle the return from Stripe Checkout (success/cancel) or the Billing Portal.
   useEffect(() => {
@@ -83,7 +91,16 @@ function Shell() {
     else { setView('paywall') }
   }
 
-  if (view === 'onboarding') {
+  if (!authReady) {
+    return <div className="loading"><div className="spinner" /><p>Loading…</p></div>
+  }
+
+  // Sign-in is required before the app can be used.
+  if (!user) {
+    return <Auth />
+  }
+
+  if (!onboardingDone) {
     return <Onboarding onDone={() => { setView('home') }} />
   }
 

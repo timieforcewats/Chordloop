@@ -1,4 +1,4 @@
-import React, { useState } from 'react'
+import React, { useRef, useState } from 'react'
 import { useStore } from '../store'
 
 const QUESTIONS = [
@@ -8,11 +8,10 @@ const QUESTIONS = [
 ]
 
 export default function Onboarding({ onDone }: { onDone: () => void }) {
-  const { setUser, setOnboardingDone, setSubscription } = useStore()
+  const { user, setUser, setOnboardingDone, subscription, setSubscription } = useStore()
   const [step, setStep] = useState(0)
   const [answers, setAnswers] = useState<Record<string,string>>({})
-  const [email, setEmail] = useState('')
-  const [name, setName] = useState('')
+  const finishing = useRef(false)
 
   if (step < QUESTIONS.length) {
     const q = QUESTIONS[step]
@@ -32,24 +31,25 @@ export default function Onboarding({ onDone }: { onDone: () => void }) {
     )
   }
 
+  const finish = () => {
+    if (finishing.current || !user) return
+    finishing.current = true
+    setUser({ ...user, onboarded: true, answers })
+    // Start the 3-day trial once for a new account. Keep any existing plan.
+    if (!subscription.active && !subscription.trial && !subscription.adFree && subscription.plan === 'free') {
+      const end = Date.now() + 3*24*60*60*1000
+      setSubscription({ active: false, trial: true, trialEnds: end, plan: 'unlimited', adFree: true, adFreeEnds: end })
+    }
+    setOnboardingDone(true)
+    onDone()
+  }
+
   return (
     <div className="onboard">
-      <h2>Create your account</h2>
-      <p style={{ color: 'var(--muted)' }}>Start your 3-day free trial of Chordloom Unlimited.</p>
+      <h2>You are ready to play</h2>
+      <p style={{ color: 'var(--muted)' }}>Your answers help us pick songs and tips for you.</p>
       <div className="spacer" />
-      <input className="input" placeholder="Your name" value={name} onChange={e=>setName(e.target.value)} style={{ marginBottom: 10 }} />
-      <input className="input" placeholder="Email" value={email} onChange={e=>setEmail(e.target.value)} style={{ marginBottom: 16 }} />
-      <button className="btn btn-primary btn-block" onClick={() => {
-        setUser({ email: email || 'guest@chordloom.app', name: name || 'Guitarist', onboarded: true, answers })
-        setSubscription({ active: false, trial: true, trialEnds: Date.now() + 3*24*60*60*1000, plan: 'unlimited', adFree: true, adFreeEnds: Date.now() + 3*24*60*60*1000 })
-        setOnboardingDone(true)
-        onDone()
-      }}>Start free trial</button>
-      <button className="btn btn-secondary btn-block" style={{ marginTop: 8 }} onClick={() => {
-        setUser({ email: 'guest@chordloom.app', name: 'Guest', onboarded: true, answers })
-        setOnboardingDone(true)
-        onDone()
-      }}>Continue as guest</button>
+      <button className="btn btn-primary btn-block" onClick={finish}>Start free trial</button>
     </div>
   )
 }

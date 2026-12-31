@@ -23,8 +23,11 @@ export interface Song {
 }
 
 export interface User {
+  uid: string
   email: string
   name: string
+  phone?: string
+  provider: string // Sign-in method: Email, Phone, or Google
   onboarded: boolean
   answers: Record<string, string>
 }

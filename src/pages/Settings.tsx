@@ -1,11 +1,12 @@
 import React, { useState } from 'react'
-import { useStore } from '../store'
+import { useStore, clearUserData } from '../store'
 import { openBillingPortal } from '../stripe'
 
 export default function Settings({ onGo, showToast }: any) {
-  const { user, setUser, subscription, setSubscription } = useStore()
+  const { user, subscription, setSubscription, signOutApp } = useStore()
   const [confirmDelete, setConfirmDelete] = useState(false)
   const [billingBusy, setBillingBusy] = useState(false)
+  const [signingOut, setSigningOut] = useState(false)
 
   const manageBilling = async () => {
     const customerId = subscription.stripeCustomerId
@@ -29,12 +30,28 @@ export default function Settings({ onGo, showToast }: any) {
     showToast('Ad-Free cancelled')
   }
 
-  const deleteAccount = () => {
-    setUser(null)
+  const signOutNow = async () => {
+    if (signingOut) return
+    setSigningOut(true)
+    try {
+      await signOutApp()
+    } catch {
+      showToast('Could not sign out. Try again.')
+      setSigningOut(false)
+    }
+  }
+
+  // Remove this user's data on this device, then sign out of Firebase.
+  const deleteAccount = async () => {
+    if (!user) return
+    clearUserData(user.uid)
     setSubscription({ active: false, trial: false, plan: 'free', adFree: false })
-    localStorage.clear()
-    showToast('Account deleted')
     setConfirmDelete(false)
+    try {
+      await signOutApp()
+    } catch {
+      showToast('Could not sign out. Try again.')
+    }
   }
 
   return (
@@ -46,7 +63,12 @@ export default function Settings({ onGo, showToast }: any) {
         {user ? (
           <>
             <div style={{ color: 'var(--muted)', fontSize: 14 }}>Name: {user.name}</div>
-            <div style={{ color: 'var(--muted)', fontSize: 14 }}>Email: {user.email}</div>
+            {user.email && <div style={{ color: 'var(--muted)', fontSize: 14 }}>Email: {user.email}</div>}
+            {user.phone && <div style={{ color: 'var(--muted)', fontSize: 14 }}>Phone: {user.phone}</div>}
+            <div style={{ color: 'var(--muted)', fontSize: 14, marginBottom: 12 }}>Signed in with: {user.provider}</div>
+            <button className="btn btn-secondary btn-block" onClick={signOutNow} disabled={signingOut}>
+              {signingOut ? 'Signing out…' : 'Sign out'}
+            </button>
           </>
         ) : (
           <div style={{ color: 'var(--muted)', fontSize: 14 }}>Not signed in</div>
@@ -117,7 +139,7 @@ export default function Settings({ onGo, showToast }: any) {
           <button className="btn btn-secondary btn-block" onClick={() => setConfirmDelete(true)}>Delete account</button>
         ) : (
           <>
-            <p style={{ color: 'var(--muted)', fontSize: 13 }}>This will remove your account and data. Continue?</p>
+            <p style={{ color: 'var(--muted)', fontSize: 13 }}>This removes your data on this device and signs you out. Continue?</p>
             <button className="btn btn-primary btn-block" onClick={deleteAccount}>Yes, delete</button>
             <button className="btn btn-secondary btn-block" style={{ marginTop: 8 }} onClick={() => setConfirmDelete(false)}>Cancel</button>
           </>
